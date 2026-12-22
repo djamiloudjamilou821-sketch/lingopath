@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Trophy, Flame, Zap, Medal } from "lucide-react";
+import Link from "next/link";
+import { Trophy, Flame, Zap, Medal, Users } from "lucide-react";
 import type { LeaderboardEntry } from "@/types/database";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +19,13 @@ export function LeaderboardClient({
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
+      <Link
+        href="/friends"
+        className="flex items-center justify-end gap-2 text-sm font-extrabold text-sky-600 hover:text-sky-700"
+      >
+        <Users className="h-4 w-4" />
+        Friends
+      </Link>
       <div className="rounded-3xl border-b-4 border-amber-500 bg-amber-400 px-6 py-6 text-slate-900">
         <div className="flex items-center justify-between gap-4">
           <div>

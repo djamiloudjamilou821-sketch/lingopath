@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Sparkles, Trophy, Target, Users, User } from "lucide-react";
+import { Home, Sparkles, Trophy, Target, User } from "lucide-react";
 import { TopBar } from "@/components/TopBar";
 import type { Course, Profile } from "@/types/database";
 import { cn } from "@/lib/utils";
@@ -13,7 +13,6 @@ const NAV_ITEMS = [
   { href: "/ai-practice", label: "AI Lab", icon: Sparkles },
   { href: "/leaderboards", label: "Ranks", icon: Trophy },
   { href: "/quests", label: "Quests", icon: Target },
-  { href: "/friends", label: "Friends", icon: Users },
   { href: "/profile", label: "Profile", icon: User },
 ];
 

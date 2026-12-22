@@ -234,6 +234,58 @@ export function LessonEngine({
     resetInputs();
   };
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.matches("input, textarea, select")) return;
+
+      if (
+        feedback === "idle" &&
+        currentExercise &&
+        (currentExercise.type === "multiple_choice" ||
+          currentExercise.type === "fill_in_the_blank")
+      ) {
+        const optionIndex = Number(event.key) - 1;
+        const options = Array.isArray(currentExercise.options_json)
+          ? currentExercise.options_json
+          : [];
+        if (
+          /^[1-4]$/.test(event.key) &&
+          optionIndex >= 0 &&
+          optionIndex < options.length
+        ) {
+          event.preventDefault();
+          setSelectedOption(String(options[optionIndex]));
+        }
+      }
+
+      if (
+        feedback === "idle" &&
+        currentExercise?.type === "word_bank" &&
+        /^[1-4]$/.test(event.key)
+      ) {
+        const tileIndex = Number(event.key) - 1;
+        const availableTile = shuffledWordTiles[tileIndex];
+        if (availableTile && !selectedTiles.includes(availableTile.key)) {
+          event.preventDefault();
+          setSelectedTiles((previous) => [...previous, availableTile.key]);
+        }
+      }
+
+      if (event.key === "Enter") {
+        event.preventDefault();
+        if (feedback === "idle" && canCheck) {
+          handleCheck();
+        } else if (feedback !== "idle") {
+          handleContinue();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
   if (loadingOffline) {
     return (
       <div className="flex min-h-screen items-center justify-center p-6 text-center">
@@ -519,11 +571,9 @@ export function LessonEngine({
               <>
                 <CheckCircle2 className="h-10 w-10 shrink-0 text-emerald-600" />
                 <div>
-                  <p className="text-lg font-black text-emerald-700">
-                    Awesome! +10 XP
-                  </p>
+                  <p className="text-lg font-black text-emerald-700">Correct!</p>
                   <p className="text-sm font-bold text-emerald-600">
-                    Keep that momentum going!
+                    Great work - keep going!
                   </p>
                 </div>
               </>
@@ -573,7 +623,10 @@ export function LessonEngine({
                 disabled={!canCheck}
                 onClick={handleCheck}
               >
-                Check
+                <span>Check</span>
+                <kbd className="hidden rounded-md border border-white/40 px-1.5 py-0.5 text-[10px] font-black sm:inline">
+                  Enter
+                </kbd>
               </TactileButton>
             ) : (
               <TactileButton
@@ -582,7 +635,10 @@ export function LessonEngine({
                 fullWidth
                 onClick={handleContinue}
               >
-                Continue
+                <span>Continue</span>
+                <kbd className="hidden rounded-md border border-white/40 px-1.5 py-0.5 text-[10px] font-black sm:inline">
+                  Enter
+                </kbd>
               </TactileButton>
             )}
           </div>

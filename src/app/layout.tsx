@@ -34,7 +34,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={nunito.variable}>
-      <body className="font-sans min-h-screen bg-slate-50 text-slate-800">
+      <body className="font-sans min-h-screen bg-[#f7f7f7] text-slate-800">
         <PwaRegister />
         {children}
       </body>

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Flame,
   Zap,
@@ -10,6 +11,7 @@ import {
   LogOut,
   Heart,
   HardDrive,
+  Users,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -106,6 +108,19 @@ export function ProfileClient({
           Sign Out
         </TactileButton>
       </div>
+
+      <Link
+        href="/friends"
+        className="flex items-center justify-between rounded-2xl border-2 border-slate-200 bg-white px-5 py-4 shadow-tactile-card transition-colors hover:border-sky-300"
+      >
+        <span className="flex items-center gap-3 text-sm font-extrabold text-slate-700">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-600">
+            <Users className="h-5 w-5" />
+          </span>
+          Find and manage friends
+        </span>
+        <span className="text-lg font-black text-slate-400">›</span>
+      </Link>
 
       {/* Stats Grid */}
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">

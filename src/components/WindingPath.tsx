@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Star, Lock, Check, Sparkles } from "lucide-react";
+import { Star, Lock, Check, Sparkles, Trophy } from "lucide-react";
 import type { Course, UnitWithLessons } from "@/types/database";
 import { getLocalCompletedLessonIds } from "@/lib/offline-db";
 import { cn } from "@/lib/utils";
@@ -81,6 +81,9 @@ export function WindingPath({
               </h2>
               <p className="mt-1 text-sm font-semibold text-white/90">
                 {unit.description}
+              </p>
+              <p className="mt-3 text-xs font-black uppercase tracking-wider text-white">
+                {unit.lessons.filter((lesson) => mergedCompleted.has(lesson.id)).length}/{unit.lessons.length} complete
               </p>
             </div>
 
@@ -174,6 +177,43 @@ export function WindingPath({
                   </Link>
                 );
               })}
+
+              {unit.lessons.length > 0 && (() => {
+                const unitComplete = unit.lessons.every((lesson) =>
+                  mergedCompleted.has(lesson.id)
+                );
+                return (
+                  <div className="flex translate-y-1 flex-col items-center">
+                    <div
+                      className={cn(
+                        "path-node-shadow flex h-20 w-20 items-center justify-center rounded-2xl",
+                        unitComplete
+                          ? "bg-amber-400 text-white"
+                          : "bg-slate-200 text-slate-400"
+                      )}
+                      style={
+                        {
+                          "--node-shadow": unitComplete ? "#d9a400" : "#cbd5e1",
+                        } as React.CSSProperties
+                      }
+                      aria-label={
+                        unitComplete
+                          ? "Unit milestone complete"
+                          : "Unit milestone locked"
+                      }
+                    >
+                      {unitComplete ? (
+                        <Trophy className="h-9 w-9 fill-white text-white" />
+                      ) : (
+                        <Lock className="h-8 w-8 text-slate-400" />
+                      )}
+                    </div>
+                    <p className="mt-3 text-sm font-extrabold text-slate-600">
+                      Unit Trophy
+                    </p>
+                  </div>
+                );
+              })()}
             </div>
           </section>
         );

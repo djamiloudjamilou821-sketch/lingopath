@@ -14,7 +14,7 @@ interface TopBarProps {
 }
 
 export function TopBar({ profile, courses }: TopBarProps) {
-  const [online, setOnline] = useState(true);
+  const [online, setOnline] = useState<boolean | null>(null);
   const [queuedCount, setQueuedCount] = useState(0);
   const [syncing, setSyncing] = useState(false);
   const router = useRouter();
@@ -47,7 +47,7 @@ export function TopBar({ profile, courses }: TopBarProps) {
   }, []);
 
   const handleManualSync = async () => {
-    if (!online || syncing) return;
+    if (online !== true || syncing) return;
     setSyncing(true);
     try {
       const result = await flushSyncQueue();
@@ -61,16 +61,16 @@ export function TopBar({ profile, courses }: TopBarProps) {
 
   return (
     <header className="sticky top-0 z-30 border-b-2 border-slate-200 bg-white/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-4 py-3">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-1.5 px-2 py-2 sm:gap-2 sm:px-4 sm:py-3">
         <CourseSwitcher
           courses={courses}
           activeCourseId={profile.active_course_id}
         />
 
-        <div className="flex items-center gap-2 sm:gap-4">
+        <div className="flex items-center gap-0.5 sm:gap-3">
           {/* Streak */}
           <div
-            className="flex items-center gap-1 rounded-xl px-2 py-1 text-sm font-extrabold text-amber-500"
+            className="flex items-center gap-0.5 rounded-lg px-1 py-1 text-xs font-extrabold text-amber-500 sm:gap-1 sm:px-2 sm:text-sm"
             title={`Current streak: ${profile.current_streak} days`}
           >
             <Flame className="h-5 w-5 fill-amber-400 text-amber-500" />
@@ -79,7 +79,7 @@ export function TopBar({ profile, courses }: TopBarProps) {
 
           {/* Total XP */}
           <div
-            className="flex items-center gap-1 rounded-xl px-2 py-1 text-sm font-extrabold text-sky-500"
+            className="flex items-center gap-0.5 rounded-lg px-1 py-1 text-xs font-extrabold text-sky-500 sm:gap-1 sm:px-2 sm:text-sm"
             title={`Total XP: ${profile.total_xp}`}
           >
             <Zap className="h-5 w-5 fill-sky-400 text-sky-500" />
@@ -88,7 +88,7 @@ export function TopBar({ profile, courses }: TopBarProps) {
 
           {/* Hearts */}
           <div
-            className="flex items-center gap-1 rounded-xl px-2 py-1 text-sm font-extrabold text-coral-500"
+            className="flex items-center gap-0.5 rounded-lg px-1 py-1 text-xs font-extrabold text-coral-500 sm:gap-1 sm:px-2 sm:text-sm"
             title={`Hearts: ${profile.hearts} / 5`}
           >
             <Heart className="h-5 w-5 fill-coral-500 text-coral-500" />
@@ -101,35 +101,43 @@ export function TopBar({ profile, courses }: TopBarProps) {
             onClick={handleManualSync}
             className={cn(
               "flex items-center gap-1.5 rounded-full border-2 px-2.5 py-1 text-xs font-extrabold transition-colors",
-              online
+              online === true
                 ? queuedCount > 0
                   ? "border-amber-300 bg-amber-50 text-amber-600"
                   : "border-emerald-200 bg-emerald-50 text-emerald-600"
-                : "border-slate-300 bg-slate-100 text-slate-600"
+                : online === false
+                  ? "border-slate-300 bg-slate-100 text-slate-600"
+                  : "border-slate-200 bg-slate-50 text-slate-500"
             )}
             title={
-              online
+              online === true
                 ? queuedCount > 0
                   ? `${queuedCount} offline event(s) waiting to sync`
                   : "Online & synced"
-                : "Offline mode — progress queued locally"
+                : online === false
+                  ? "Offline mode — progress queued locally"
+                  : "Checking connection..."
             }
           >
             {syncing ? (
               <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-            ) : online ? (
+            ) : online === true ? (
               <Wifi className="h-3.5 w-3.5" />
-            ) : (
+            ) : online === false ? (
               <WifiOff className="h-3.5 w-3.5" />
+            ) : (
+              <Wifi className="h-3.5 w-3.5" />
             )}
             <span className="hidden md:inline">
-              {online
+              {online === true
                 ? queuedCount > 0
                   ? `Sync (${queuedCount})`
                   : "Synced"
-                : queuedCount > 0
-                  ? `Offline (${queuedCount})`
-                  : "Offline"}
+                : online === false
+                  ? queuedCount > 0
+                    ? `Offline (${queuedCount})`
+                    : "Offline"
+                  : "Checking"}
             </span>
           </button>
         </div>
