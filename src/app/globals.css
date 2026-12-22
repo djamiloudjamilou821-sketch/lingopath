@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-white text-slate-800 antialiased selection:bg-emerald-100 selection:text-emerald-700;
+}
+
+.tactile-press {
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+}
+
+.tactile-press:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: none !important;
+}
+
+.path-node-shadow {
+  box-shadow: 0 7px 0 var(--node-shadow, #46a302);
+}
+
+.path-node-shadow:active:not(:disabled) {
+  transform: translateY(5px);
+  box-shadow: 0 2px 0 var(--node-shadow, #46a302);
+}
