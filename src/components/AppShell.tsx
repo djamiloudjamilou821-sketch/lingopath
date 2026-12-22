@@ -3,14 +3,15 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Trophy, Target, Users, User } from "lucide-react";
+import { Home, Sparkles, Trophy, Target, Users, User } from "lucide-react";
 import { TopBar } from "@/components/TopBar";
 import type { Course, Profile } from "@/types/database";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { href: "/learn", label: "Learn", icon: Home },
-  { href: "/leaderboards", label: "Leaderboards", icon: Trophy },
+  { href: "/ai-practice", label: "AI Lab", icon: Sparkles },
+  { href: "/leaderboards", label: "Ranks", icon: Trophy },
   { href: "/quests", label: "Quests", icon: Target },
   { href: "/friends", label: "Friends", icon: Users },
   { href: "/profile", label: "Profile", icon: User },
@@ -25,7 +26,6 @@ interface AppShellProps {
 export function AppShell({ profile, courses, children }: AppShellProps) {
   const pathname = usePathname();
 
-  // Hide chrome on full-screen interactive lesson player
   const isLessonScreen = pathname.startsWith("/lesson/");
   if (isLessonScreen) {
     return <div className="min-h-screen bg-white">{children}</div>;
@@ -78,7 +78,7 @@ export function AppShell({ profile, courses, children }: AppShellProps) {
       </main>
 
       {/* Mobile Bottom Tab Navigation */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t-2 border-slate-200 bg-white px-2 py-2 md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t-2 border-slate-200 bg-white px-1 py-2 md:hidden">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
@@ -86,7 +86,7 @@ export function AppShell({ profile, courses, children }: AppShellProps) {
               key={href}
               href={href}
               className={cn(
-                "flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wide transition-colors",
+                "flex flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-[10px] font-extrabold uppercase tracking-wide transition-colors",
                 active
                   ? "bg-sky-50 text-sky-500"
                   : "text-slate-500 hover:text-slate-700"

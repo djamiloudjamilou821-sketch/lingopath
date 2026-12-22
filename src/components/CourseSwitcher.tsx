@@ -20,11 +20,17 @@ export function CourseSwitcher({
 }: CourseSwitcherProps) {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(activeCourseId);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
+  useEffect(() => {
+    setSelectedId(activeCourseId);
+  }, [activeCourseId]);
+
   const activeCourse =
-    courses.find((c) => c.id === activeCourseId) || courses[0] || null;
+    courses.find((c) => c.id === selectedId) || courses[0] || null;
 
   useEffect(() => {
     const onClickOutside = (e: MouseEvent) => {
@@ -38,21 +44,42 @@ export function CourseSwitcher({
 
   const handleSelect = async (course: Course) => {
     setOpen(false);
-    if (course.id === activeCourseId) return;
+    setErrorMsg(null);
+    if (course.id === selectedId) return;
+
+    const prevId = selectedId;
+    setSelectedId(course.id);
     setSaving(true);
     try {
       const supabase = createClient();
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      if (user) {
-        await supabase
-          .from("profiles")
-          .update({ active_course_id: course.id })
-          .eq("id", user.id);
+
+      if (!user) {
+        setErrorMsg("Please sign in again.");
+        setSelectedId(prevId);
+        return;
       }
+
+      const { error } = await supabase
+        .from("profiles")
+        .update({ active_course_id: course.id })
+        .eq("id", user.id);
+
+      if (error) {
+        setErrorMsg(error.message);
+        setSelectedId(prevId);
+        return;
+      }
+
       onCourseChanged?.(course);
       router.refresh();
+      // Hard navigation ensures Server Component reloads the new course immediately
+      window.location.href = "/learn";
+    } catch {
+      setErrorMsg("Could not switch course.");
+      setSelectedId(prevId);
     } finally {
       setSaving(false);
     }
@@ -70,7 +97,7 @@ export function CourseSwitcher({
         aria-label="Switch language course"
       >
         <span className="text-xl leading-none">{activeCourse.flag_emoji}</span>
-        <span className="hidden sm:inline">{activeCourse.name}</span>
+        <span>{saving ? "Switching..." : activeCourse.name}</span>
         <ChevronDown
           className={cn(
             "h-4 w-4 text-slate-400 transition-transform",
@@ -79,10 +106,16 @@ export function CourseSwitcher({
         />
       </button>
 
+      {errorMsg && (
+        <p className="absolute left-0 top-full mt-1 whitespace-nowrap rounded-lg bg-coral-50 px-2 py-1 text-xs font-bold text-coral-600">
+          {errorMsg}
+        </p>
+      )}
+
       {open && (
-        <div className="absolute left-0 top-full z-40 mt-2 w-60 rounded-2xl border-2 border-slate-200 bg-white p-2 shadow-xl animate-bounce-in">
+        <div className="absolute left-0 top-full z-50 mt-2 w-60 rounded-2xl border-2 border-slate-200 bg-white p-2 shadow-xl animate-bounce-in">
           <p className="px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
-            My Courses
+            My Courses ({courses.length})
           </p>
           <div className="space-y-1">
             {courses.map((course) => {

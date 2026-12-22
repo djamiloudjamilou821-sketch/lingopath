@@ -13,6 +13,7 @@ import {
   Flame,
   Zap,
   Target,
+  Sparkles,
 } from "lucide-react";
 import { TactileButton } from "@/components/ui/TactileButton";
 import { OutOfHeartsModal } from "@/components/OutOfHeartsModal";
@@ -61,7 +62,22 @@ export function LessonEngine({
   const [earnedXp, setEarnedXp] = useState(0);
   const [updatedStreak, setUpdatedStreak] = useState(initialStreak);
 
-  // If server-rendered lesson wasn't available (offline navigation), check IndexedDB cache
+  // Native language guide + AI Tutor explanation state
+  const [nativeLanguage, setNativeLanguage] = useState("English");
+  const [lastUserAnswer, setLastUserAnswer] = useState("");
+  const [aiExplanation, setAiExplanation] = useState<string | null>(null);
+  const [explaining, setExplaining] = useState(false);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("lingopath_native_language");
+    if (saved) setNativeLanguage(saved);
+  }, []);
+
+  const handleNativeLanguageChange = (lang: string) => {
+    setNativeLanguage(lang);
+    localStorage.setItem("lingopath_native_language", lang);
+  };
+
   useEffect(() => {
     if (initialLesson) return;
     findCachedLessonOffline(lessonId).then((cached) => {
@@ -90,7 +106,6 @@ export function LessonEngine({
     const options = Array.isArray(currentExercise.options_json)
       ? currentExercise.options_json
       : [];
-    // Deterministic shuffle per exercise ID so hydration stays clean
     return [...options].map((word, idx) => ({ word, key: idx }));
   }, [currentExercise]);
 
@@ -98,6 +113,7 @@ export function LessonEngine({
     setSelectedOption("");
     setSelectedTiles([]);
     setFeedback("idle");
+    setAiExplanation(null);
   };
 
   const canCheck = (() => {
@@ -113,6 +129,8 @@ export function LessonEngine({
       currentExercise.type === "word_bank"
         ? selectedTiles.map((idx) => shuffledWordTiles[idx]?.word || "").join(" ")
         : selectedOption;
+
+    setLastUserAnswer(userAnswer);
 
     const isCorrect =
       normalizeAnswer(userAnswer) === normalizeAnswer(currentExercise.correct_answer);
@@ -132,6 +150,33 @@ export function LessonEngine({
         }
         return next;
       });
+    }
+  };
+
+  const handleExplain = async () => {
+    if (!currentExercise || !lesson || explaining) return;
+    setExplaining(true);
+    setAiExplanation(null);
+    try {
+      const res = await fetch("/api/ai/explain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: currentExercise.prompt,
+          userAnswer: lastUserAnswer,
+          correctAnswer: currentExercise.correct_answer,
+          targetLanguage: lesson.course_name,
+          nativeLanguage,
+        }),
+      });
+      const data = await res.json();
+      setAiExplanation(
+        data.explanation || data.error || "Could not load explanation right now."
+      );
+    } catch {
+      setAiExplanation("Connect to the internet to ask the AI tutor.");
+    } finally {
+      setExplaining(false);
     }
   };
 
@@ -277,7 +322,7 @@ export function LessonEngine({
   return (
     <div className="flex min-h-screen flex-col bg-white">
       {/* Top Progress Bar */}
-      <header className="mx-auto flex w-full max-w-3xl items-center gap-4 px-4 py-5">
+      <header className="mx-auto flex w-full max-w-3xl items-center gap-3 px-4 py-5">
         <button
           type="button"
           onClick={() => router.push("/learn")}
@@ -294,6 +339,21 @@ export function LessonEngine({
           />
         </div>
 
+        <select
+          value={nativeLanguage}
+          onChange={(e) => handleNativeLanguageChange(e.target.value)}
+          className="hidden rounded-xl border-2 border-slate-200 bg-white px-2.5 py-1.5 text-xs font-extrabold text-slate-600 sm:block"
+          aria-label="Guide language"
+          title="AI explanation language"
+        >
+          <option value="English">Guide: English</option>
+          <option value="French">Guide: French</option>
+          <option value="Hausa">Guide: Hausa</option>
+          <option value="Zarma">Guide: Zarma</option>
+          <option value="Spanish">Guide: Spanish</option>
+          <option value="Mandarin Chinese">Guide: Mandarin</option>
+        </select>
+
         <div className="flex items-center gap-1.5 font-extrabold text-coral-500">
           <Heart className="h-6 w-6 fill-coral-500 text-coral-500" />
           <span className="text-lg">{hearts}</span>
@@ -301,7 +361,7 @@ export function LessonEngine({
       </header>
 
       {/* Main Exercise Area */}
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 pb-36 pt-4">
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 pb-44 pt-4">
         {currentExercise && (
           <div className="space-y-6">
             <div>
@@ -388,7 +448,6 @@ export function LessonEngine({
             {/* Exercise Type: Word-Bank Translation */}
             {currentExercise.type === "word_bank" && (
               <div className="space-y-6">
-                {/* Answer line */}
                 <div className="flex min-h-[72px] flex-wrap items-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-3">
                   {selectedTiles.length === 0 ? (
                     <span className="px-2 text-sm font-bold text-slate-400">
@@ -416,7 +475,6 @@ export function LessonEngine({
                   )}
                 </div>
 
-                {/* Word bank */}
                 <div className="flex flex-wrap justify-center gap-2.5">
                   {shuffledWordTiles.map((tile) => {
                     const isUsed = selectedTiles.includes(tile.key);
@@ -456,7 +514,7 @@ export function LessonEngine({
         )}
       >
         <div className="mx-auto flex max-w-3xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
+          <div className="flex items-start gap-3">
             {feedback === "correct" && (
               <>
                 <CheckCircle2 className="h-10 w-10 shrink-0 text-emerald-600" />
@@ -483,6 +541,24 @@ export function LessonEngine({
                       {currentExercise.correct_answer}
                     </span>
                   </p>
+                  <div className="mt-2 space-y-2">
+                    <button
+                      type="button"
+                      onClick={handleExplain}
+                      disabled={explaining}
+                      className="inline-flex items-center gap-1.5 rounded-xl border-2 border-coral-300 bg-white px-3 py-1 text-xs font-extrabold text-coral-600 hover:bg-coral-50 disabled:opacity-60"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      {explaining
+                        ? "Thinking..."
+                        : `Explain in ${nativeLanguage}`}
+                    </button>
+                    {aiExplanation && (
+                      <p className="max-w-md rounded-xl border border-coral-200 bg-white/95 px-3 py-2 text-xs font-semibold leading-relaxed text-slate-700">
+                        {aiExplanation}
+                      </p>
+                    )}
+                  </div>
                 </div>
               </>
             )}
